@@ -1,17 +1,49 @@
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import "ol/ol.css";
+import { fromLonLat } from "ol/proj";
 import Menu from "../components/Menu";
 import CustomModal from "../components/general/customModal";
-import ExampleComponent from "../components/ExampleComponent";
+import DepartmentInfo from "../components/DepartmentInfo";
+import SearchComponent from "../components/SearchComponent";
+import { departamentos } from "../data/departamentos";
 
 const Map = dynamic(() => import("../components/Map"), { ssr: false });
 
+const initialCenter = fromLonLat([-75.0152, -9.189967]);
+
 export default function Home() {
   const [isModalOpen, setModalOpen] = useState(false);
+  const [mapCenter, setMapCenter] = useState(initialCenter);
+  const [selectedDepartment, setSelectedDepartment] = useState(null);
+  const [isAboutModalOpen, setAboutModalOpen] = useState(false);
 
-  const handleOpenModal = () => setModalOpen(true);
-  const handleCloseModal = () => setModalOpen(false);
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setSelectedDepartment(null);
+  };
+
+  const handleDepartmentClick = (department) => {
+    setSelectedDepartment(department);
+    setModalOpen(true);
+  };
+
+  const handleOpenAboutModal = (e) => {
+    e.preventDefault();
+    setAboutModalOpen(true);
+  };
+  const handleCloseAboutModal = () => setAboutModalOpen(false);
+
+  const handleSearch = (query) => {
+    const department = departamentos.find(
+      (depto) => depto.nombre.toLowerCase() === query.toLowerCase()
+    );
+    if (department) {
+      setMapCenter(fromLonLat([department.lon, department.lat]));
+    } else {
+      alert("Departamento no encontrado");
+    }
+  };
 
   return (
     <>
@@ -22,28 +54,38 @@ export default function Home() {
               <a href="#">Inicio</a>
             </li>
             <li className="hover:bg-blue-600 p-2 rounded">
-              <a href="#">Acerca de</a>
+              <a href="#" onClick={handleOpenAboutModal}>Acerca de</a>
             </li>
             <li className="hover:bg-blue-600 p-2 rounded">
               <a href="#">Contacto</a>
             </li>
           </ul>
         </nav>
+        <SearchComponent onSearch={handleSearch} />
         <div className="h-full">
-          <Map />
+          <Map center={mapCenter} onDepartmentClick={handleDepartmentClick} />
         </div>
-        <button
-          className="fixed top-20 right-4 bg-[#FF9E00] text-white p-4 rounded-full shadow-lg hover:bg-[#c4e2b4] hover:text-[#FF9E00]"
-          onClick={handleOpenModal}
-        >
-          Abrir Modal
-        </button>
+        {selectedDepartment && (
+          <CustomModal
+            isOpen={isModalOpen}
+            onClose={handleCloseModal}
+            title={selectedDepartment.nombre}
+          >
+            <DepartmentInfo department={selectedDepartment} />
+          </CustomModal>
+        )}
         <CustomModal
-          isOpen={isModalOpen}
-          onClose={handleCloseModal}
-          title="Ejemplo de Modal"
+          isOpen={isAboutModalOpen}
+          onClose={handleCloseAboutModal}
+          title="Acerca de IdeasG"
         >
-          <ExampleComponent />
+          <div className="p-4">
+            <p>
+              IdeasG es una empresa orientada a la Investigación y desarrollo
+              aplicado en sistemas y Geomatica, que le puedes dar a cerrar para
+              seguir revisando el mapa
+            </p>
+          </div>
         </CustomModal>
       </div>
     </>
